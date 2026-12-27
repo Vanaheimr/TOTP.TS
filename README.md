@@ -96,6 +96,35 @@ Returns:
 }
 ```
 
+### `verifyTOTP(totp, options)`
+
+The other end: whether a token somebody presented is the one of the previous,
+the current, or the next time slot. That is the acceptance window of the
+specification; it cannot be widened, a deployment that needs more tolerance
+takes a longer `validityTime`.
+
+```js
+import { verifyTOTP } from "@open-charging-cloud/totp";
+
+verifyTOTP("CN63y502maVh", { sharedSecret: "secure!Charging!", timestamp: 1716423785000 });
+// true
+```
+
+`options` are those of `generateTOTPs()`, and one more:
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `tlsChannelBinding` | The login takes tokens bound to the TLS session only: without `tlsExporterMaterial` every token is refused, never verified as a raw one. | `false` |
+
+The token is compared exactly — nothing is trimmed, case matters — and in
+constant time, as far as JavaScript allows. Invalid options throw like in
+`generateTOTPs()`; a wrong token never does.
+
+Two things need a memory, and stay with the caller: **an accepted token can be
+used again** until its slot has left the window, so where replay matters and
+no TLS channel binding is in place, remember it that long — up to three
+validity times, for a token of the next slot. And **limit the rate** of failed attempts.
+
 ### TLS channel binding
 
 A plain token is replayable by anyone who sees it until its slot ends. Over
@@ -152,38 +181,31 @@ them), token or quoted-string values, unpadded Base64 — and throws on
 everything it calls malformed: another scheme, a missing or empty login or
 token, invalid Base64 or UTF-8, duplicate parameters.
 
-Verification stays with the server, which knows the login's configuration:
+On the server, look up the login's configuration and hand the token to
+[`verifyTOTP()`](#verifytotptotp-options):
 
 ```js
-import { timingSafeEqual } from "node:crypto";
-
 // Throws on malformed credentials, and below TLS v1.3 for a login configured
 // for channel binding: answer both like a failed verification.
 function verify(req, configs) {
 
   const { login, totp } = parseTOTPAuthorization(req.headers.authorization ?? "");
-  const { tlsChannelBinding, ...config } = configs.get(login) ?? {};   // { sharedSecret, validityTime, totpLength, ..., tlsChannelBinding }
+  const config = configs.get(login);       // { sharedSecret, validityTime, totpLength, ..., tlsChannelBinding }
 
-  if (config.sharedSecret === undefined)
+  if (config === undefined)
     return false;                          // exactly like a wrong token
 
-  const totps = generateTOTPs({
+  return verifyTOTP(totp, {
     ...config,
-    tlsExporterMaterial: tlsChannelBinding ? tlsExporterMaterialOf(req.socket) : null
+    tlsExporterMaterial: config.tlsChannelBinding ? tlsExporterMaterialOf(req.socket) : null
   });
-
-  const presented = Buffer.from(totp);
-
-  return [totps.previous, totps.current, totps.next].some(candidate =>
-    Buffer.byteLength(candidate) === presented.length &&
-    timingSafeEqual(Buffer.from(candidate), presented));
 
 }
 ```
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing from this library beyond `generateTOTPs()`, and the `TOTP`
+needs nothing beyond `generateTOTPs()` and `verifyTOTP()`, and the `TOTP`
 request header (section 6) is a bare token, so neither has a function here.
 
 ## Security notes

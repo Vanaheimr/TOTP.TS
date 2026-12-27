@@ -26,6 +26,14 @@ entry below ever will.
   became part of the key: such a secret has to be provisioned again without
   it. Every other secret yields the tokens it always did.
 
+### Added
+
+- **`verifyTOTP(totp, options)`**: whether a token is the one of the previous,
+  the current or the next time slot, compared in constant time. It takes the
+  options of `generateTOTPs()`, and `tlsChannelBinding: true` for a login that
+  takes bound tokens only: without `tlsExporterMaterial` it accepts nothing.
+  Until now every server had to write this comparison itself.
+
 ### Fixed
 
 - An alphabet with characters outside the Basic Multilingual Plane, emoji for
