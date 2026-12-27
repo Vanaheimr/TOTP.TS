@@ -25,6 +25,11 @@ on:
     - cron: '43 2 * * *'
   workflow_dispatch:
 
+# Every job only reads the repository. Said here, because the repository's
+# default token may write - and npm ci runs other people's code beside it.
+permissions:
+  contents: read
+
 concurrency:
   group: nightly-${{ github.ref }}
   cancel-in-progress: false

@@ -60,6 +60,14 @@ export interface GenerateTOTPOptions {
     tlsExporterMaterial?:  Uint8Array | null;
 }
 
+export interface VerifyTOTPOptions extends GenerateTOTPOptions {
+    /**
+     * Whether the login takes tokens bound to the TLS session only. If true,
+     * no token is accepted without tlsExporterMaterial.
+     */
+    tlsChannelBinding?:    boolean | null;
+}
+
 /**
  * The part of a TLS socket that channel binding needs - structurally typed,
  * so that this library stays free of "node:tls". Node's TLSSocket provides
@@ -243,6 +251,62 @@ export function generateTOTPs(sharedSecretOrOptions:  string | GenerateTOTPOptio
         next:      calcTOTPSlot(nextSlotBytes,     normalizedTOTPLength, normalizedAlphabet, sharedSecret, normalizedHashAlgorithm, normalizedTLSMaterial),
         remainingTime
     };
+
+}
+
+// 0 if both are the same. Takes the same time wherever they differ: how much of
+// a guess was right must not show. Compares UTF-16 code units, which is what a
+// token is made of, and visits every character of the expected token - whose
+// length is no secret.
+function differenceOf(expected: string, presented: string): number {
+
+    let difference = expected.length ^ presented.length;
+
+    // Beyond the end of a shorter one charCodeAt() is NaN, which "^" takes for
+    // 0: harmless, as the lengths differ already.
+    for (let i = 0; i < expected.length; i++)
+        difference |= expected.charCodeAt(i) ^ presented.charCodeAt(i);
+
+    return difference;
+
+}
+
+/**
+ * Whether a token somebody presented is the one of the previous, the current
+ * or the next time slot - the acceptance window of the specification, which
+ * MUST NOT be wider. Takes the options of generateTOTPs(), and compares the
+ * token exactly and in constant time.
+ *
+ * With tlsExporterMaterial only a token bound to that TLS session is
+ * accepted, without it only a raw one. A login configured for channel binding
+ * should say so with tlsChannelBinding: then a connection without exporter
+ * material gets nobody in, instead of downgrading the login to raw tokens.
+ *
+ * Throws where generateTOTPs() does: when the options are invalid, never
+ * because of the token.
+ *
+ * An accepted token stays valid until its slot has left the window. Where
+ * replay matters and the token is not bound, remember it that long; and limit
+ * the rate of failed attempts. Both need a memory this function does not have.
+ */
+export function verifyTOTP(totp:     string,
+                           options:  VerifyTOTPOptions): boolean {
+
+    if ((options.tlsChannelBinding ?? false) && (options.tlsExporterMaterial?.length ?? 0) === 0)
+        return false;
+
+    const totps = generateTOTPs(options);
+
+    // A JavaScript caller may pass on a header that was not there.
+    if (typeof totp !== "string")
+        return false;
+
+    // All three, always: no "||", which would stop at the first match.
+    const previous = differenceOf(totps.previous, totp);
+    const current  = differenceOf(totps.current,  totp);
+    const next     = differenceOf(totps.next,     totp);
+
+    return previous === 0 || current === 0 || next === 0;
 
 }
 
