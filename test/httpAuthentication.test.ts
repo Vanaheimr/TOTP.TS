@@ -29,6 +29,13 @@ describe("formatTOTPAuthorization", () => {
     expect(() => formatTOTPAuthorization({ login: "station-1", totp: ""             })).toThrow("The given TOTP must not be null or empty!");
   });
 
+  it("refuses a login with a character that only some languages trim, wherever it stands", () => {
+    for (const character of ["\u0085", "\uFEFF"])
+      for (const login of [character, character + "station-1", "station-1" + character, ` ${character} station-1`, `station${character}-1`])
+        expect(() => formatTOTPAuthorization({ login, totp: "CN63y502maVh" }), JSON.stringify(login))
+          .toThrow("The login must not contain U+0085 or U+FEFF!");
+  });
+
   it("round-trips logins and tokens beyond ASCII, astral characters included", () => {
     for (const credentials of [
       { login: "EVSE:DE*GEF*E1234*1",  totp: "CN63y502maVh" },

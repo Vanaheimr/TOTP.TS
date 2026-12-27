@@ -25,6 +25,10 @@ entry below ever will.
   language. Until now a U+FEFF around the secret was trimmed and a U+0085
   became part of the key: such a secret has to be provisioned again without
   it. Every other secret yields the tokens it always did.
+- **The same goes for the login of `Authorization: TOTP`**: with a U+FEFF or a
+  U+0085 in it `formatTOTPAuthorization()` refuses to send it and
+  `parseTOTPAuthorization()` rejects the header, section 5.1 of the HTTP
+  authentication specification. A U+FEFF around the login used to be trimmed.
 
 ### Fixed
 

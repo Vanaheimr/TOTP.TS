@@ -18,6 +18,8 @@
 import { hmac }                   from "@noble/hashes/hmac.js";
 import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
 
+import { containsWhitespace, trimWhitespace } from "./whitespace.js";
+
 export { formatTOTPAuthorization, parseTOTPAuthorization, type TOTPCredentials } from "./httpAuthentication.js";
 
 // The hash functions by the name the API takes. @noble/hashes rather than
@@ -39,20 +41,6 @@ const DEFAULT_VALIDITY_TIME  = 30;
 const DEFAULT_TOTP_LENGTH    = 12;
 const DEFAULT_ALPHABET       = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DEFAULT_HASH_ALGORITHM = "sha256";
-
-// What the token format specification calls whitespace (section 3): trimmed
-// from both ends of a shared secret and of an alphabet, rejected within. Not
-// String.prototype.trim() and \s: those take U+FEFF for whitespace and U+0085
-// for a character like any other, C# has it the other way round - and one
-// shared secret yielded two different tokens.
-const WHITESPACE             = "\t\n\v\f\r \u00A0\u1680" +
-                               "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A" +
-                               "\u2028\u2029\u202F\u205F\u3000";
-
-// Whitespace to some languages and an ordinary character to others: the next
-// line character and the byte order mark. Never trimmed, but rejected
-// wherever they stand.
-const AMBIGUOUS_WHITESPACE   = "\u0085\uFEFF";
 
 /** The TLS exporter label for TOTP channel binding (RFC 8446 section 7.5). */
 export const TLS_EXPORTER_LABEL  = "EXPORTER-Time-Based-One-Time-Password-v1";
@@ -137,31 +125,6 @@ function slotBytesOf(slot: bigint): Uint8Array {
     new DataView(bytes.buffer).setBigUint64(0, slot, false);
 
     return bytes;
-
-}
-
-function trimWhitespace(text: string): string {
-
-    let start = 0;
-    let end   = text.length;
-
-    while (start < end && WHITESPACE.includes(text[start]))
-        start++;
-
-    while (end > start && WHITESPACE.includes(text[end - 1]))
-        end--;
-
-    return text.slice(start, end);
-
-}
-
-function containsWhitespace(text: string): boolean {
-
-    for (const character of WHITESPACE + AMBIGUOUS_WHITESPACE)
-        if (text.includes(character))
-            return true;
-
-    return false;
 
 }
 

@@ -31,6 +31,8 @@
 // HTTPTOTPAuthentication in Vanaheimr Hermod, so that both parsers accept
 // and reject the same headers.
 
+import { containsAmbiguousWhitespace, trimWhitespace } from "./whitespace.js";
+
 /** The credentials of an "Authorization: TOTP" header. */
 export interface TOTPCredentials {
     /** The name under which the verifier looks up the TOTP configuration - a role, not necessarily a person. */
@@ -228,14 +230,20 @@ function parseAuthParams(text: string): Map<string, string> {
 /**
  * Builds the canonical value of an "Authorization: TOTP" header: login and
  * token as quoted Base64 strings of their UTF-8 encoding. A bound token
- * travels exactly like a raw one.
+ * travels exactly like a raw one. Whitespace around the login is trimmed.
+ *
+ * Throws on an empty login or token, and on a login that contains U+0085 or
+ * U+FEFF (a byte order mark), which only some languages take for whitespace.
  */
 export function formatTOTPAuthorization(credentials: { login: string; totp: string }): string {
 
-    const login = credentials.login.trim();
+    const login = trimWhitespace(credentials.login);
 
     if (login.length === 0)
         throw new Error("The given login must not be null or empty!");
+
+    if (containsAmbiguousWhitespace(login))
+        throw new Error("The login must not contain U+0085 or U+FEFF!");
 
     if (credentials.totp.length === 0)
         throw new Error("The given TOTP must not be null or empty!");
@@ -250,12 +258,12 @@ export function formatTOTPAuthorization(credentials: { login: string; totp: stri
  * parameters - tlscb of earlier drafts among them - are ignored.
  *
  * Throws on everything the specification calls malformed: another scheme,
- * a missing or empty login or totp, invalid Base64 or UTF-8, and duplicate
- * parameters.
+ * a missing or empty login or totp, a login that contains U+0085 or U+FEFF,
+ * invalid Base64 or UTF-8, and duplicate parameters.
  */
 export function parseTOTPAuthorization(header: string): TOTPCredentials {
 
-    const text      = header.trim();
+    const text      = trimWhitespace(header);
     const schemeEnd = text.search(/[ \t]/);
 
     if (schemeEnd < 0 || text.slice(0, schemeEnd).toLowerCase() !== "totp")
@@ -272,11 +280,14 @@ export function parseTOTPAuthorization(header: string): TOTPCredentials {
     if (totpBase64 === undefined)
         throw new Error("The TOTP authorization header has no totp!");
 
-    const login = fromBase64UTF8(loginBase64)?.trim();
+    const login = trimWhitespace(fromBase64UTF8(loginBase64) ?? "");
     const totp  = fromBase64UTF8(totpBase64);
 
-    if (login === undefined || login.length === 0)
+    if (login.length === 0)
         throw new Error("The login of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!");
+
+    if (containsAmbiguousWhitespace(login))
+        throw new Error("The login must not contain U+0085 or U+FEFF!");
 
     if (totp === null)
         throw new Error("The totp of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!");

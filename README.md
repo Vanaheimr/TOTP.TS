@@ -150,7 +150,8 @@ case-insensitive scheme and names, any parameter order, unknown parameters
 ignored (`tlscb`, the binding flag of earlier drafts and of 0.4.0, among
 them), token or quoted-string values, unpadded Base64 — and throws on
 everything it calls malformed: another scheme, a missing or empty login or
-token, invalid Base64 or UTF-8, duplicate parameters.
+token, a login that contains U+0085 or U+FEFF (a byte order mark), invalid
+Base64 or UTF-8, duplicate parameters.
 
 Verification stays with the server, which knows the login's configuration:
 
