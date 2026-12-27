@@ -40,6 +40,20 @@ const DEFAULT_TOTP_LENGTH    = 12;
 const DEFAULT_ALPHABET       = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DEFAULT_HASH_ALGORITHM = "sha256";
 
+// What the token format specification calls whitespace (section 3): trimmed
+// from both ends of a shared secret and of an alphabet, rejected within. Not
+// String.prototype.trim() and \s: those take U+FEFF for whitespace and U+0085
+// for a character like any other, C# has it the other way round - and one
+// shared secret yielded two different tokens.
+const WHITESPACE             = "\t\n\v\f\r \u00A0\u1680" +
+                               "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A" +
+                               "\u2028\u2029\u202F\u205F\u3000";
+
+// Whitespace to some languages and an ordinary character to others: the next
+// line character and the byte order mark. Never trimmed, but rejected
+// wherever they stand.
+const AMBIGUOUS_WHITESPACE   = "\u0085\uFEFF";
+
 /** The TLS exporter label for TOTP channel binding (RFC 8446 section 7.5). */
 export const TLS_EXPORTER_LABEL  = "EXPORTER-Time-Based-One-Time-Password-v1";
 
@@ -126,6 +140,31 @@ function slotBytesOf(slot: bigint): Uint8Array {
 
 }
 
+function trimWhitespace(text: string): string {
+
+    let start = 0;
+    let end   = text.length;
+
+    while (start < end && WHITESPACE.includes(text[start]))
+        start++;
+
+    while (end > start && WHITESPACE.includes(text[end - 1]))
+        end--;
+
+    return text.slice(start, end);
+
+}
+
+function containsWhitespace(text: string): boolean {
+
+    for (const character of WHITESPACE + AMBIGUOUS_WHITESPACE)
+        if (text.includes(character))
+            return true;
+
+    return false;
+
+}
+
 function normalizeTimestamp(timestamp: Date | number | null | undefined): number {
 
     if (timestamp === null || timestamp === undefined)
@@ -176,16 +215,16 @@ export function generateTOTPs(sharedSecretOrOptions:  string | GenerateTOTPOptio
 
     // The type says string; a JavaScript caller says whatever it likes, and the
     // invalid-input vectors expect this function's own error message rather
-    // than a TypeError from .trim(). The optional chain is what keeps that
+    // than a TypeError from trimming nothing. The "??" is what keeps that
     // promise, so the rule is answered here rather than obeyed.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    const sharedSecret            =  options.sharedSecret?.trim();
-    const normalizedAlphabet      = (options.alphabet     ?? DEFAULT_ALPHABET).trim();
+    const sharedSecret            =  trimWhitespace(options.sharedSecret ?? "");
+    const normalizedAlphabet      =  trimWhitespace(options.alphabet     ?? DEFAULT_ALPHABET);
 
     if (!sharedSecret)
         throw new Error("The given shared secret must not be null or empty!");
 
-    if (/\s/.test(sharedSecret))
+    if (containsWhitespace(sharedSecret))
         throw new Error("The given shared secret must not contain any whitespace characters!");
 
     if (sharedSecret.length < 16)
@@ -209,10 +248,14 @@ export function generateTOTPs(sharedSecretOrOptions:  string | GenerateTOTPOptio
     if (normalizedAlphabet.length < 4)
         throw new Error("The given alphabet must contain at least 4 characters!");
 
+    // A token is made of UTF-16 code units: it would contain halves of such a character.
+    if (/[\uD800-\uDFFF]/.test(normalizedAlphabet))
+        throw new Error("The given alphabet must not contain any characters outside the Basic Multilingual Plane!");
+
     if (new Set(normalizedAlphabet).size !== normalizedAlphabet.length)
         throw new Error("The given alphabet must not contain duplicate characters!");
 
-    if (/\s/.test(normalizedAlphabet))
+    if (containsWhitespace(normalizedAlphabet))
         throw new Error("The given alphabet must not contain any whitespace characters!");
 
     // A JavaScript caller may hand over a hex string or a plain array; either

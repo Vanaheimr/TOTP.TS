@@ -12,6 +12,27 @@ moved a single token would break deployed verifiers and printed QR codes, so no
 entry below ever will.
 
 
+## [Unreleased]
+
+### Changed (breaking)
+
+- **A shared secret or an alphabet with a U+FEFF (byte order mark) or a
+  U+0085 (next line) in it is rejected**, wherever the character stands. The
+  first is whitespace to JavaScript and an ordinary character to C#, the
+  second the other way round, so the same secret yielded different tokens in
+  TOTP.ts and in Vanaheimr Hermod. The specification names its whitespace
+  characters now, and both implementations follow that list instead of their
+  language. Until now a U+FEFF around the secret was trimmed and a U+0085
+  became part of the key: such a secret has to be provisioned again without
+  it. Every other secret yields the tokens it always did.
+
+### Fixed
+
+- An alphabet with characters outside the Basic Multilingual Plane, emoji for
+  example, is rejected with a message that says so. It used to be rejected
+  for "duplicate characters" it did not have.
+
+
 ## [0.5.0] - 2026-11-20
 
 ### Changed (breaking)

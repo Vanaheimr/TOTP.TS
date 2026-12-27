@@ -77,10 +77,10 @@ Parameters:
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `sharedSecret` | Shared secret string, at least 16 characters, without whitespace. | Required |
+| `sharedSecret` | Shared secret string, at least 16 characters, without whitespace. Surrounding whitespace is trimmed, but U+0085 and U+FEFF (a byte order mark) are rejected wherever they stand. | Required |
 | `validityTime` | Slot duration in seconds. | `30` |
 | `totpLength` | Generated token length. | `12` |
-| `alphabet` | Alphabet used for token characters. | Digits, lowercase letters, and uppercase letters |
+| `alphabet` | Alphabet used for token characters: at least 4, no duplicates, no whitespace, nothing outside the Basic Multilingual Plane (no emoji). | Digits, lowercase letters, and uppercase letters |
 | `timestamp` | Unix timestamp in milliseconds or `Date`. | `Date.now()` |
 | `hashAlgorithm` | HMAC hash algorithm. Must be `sha256`, `sha384`, or `sha512`. | `sha256` |
 | `tlsExporterMaterial` | TLS exporter material (`Uint8Array`) binding the tokens to one TLS session, see below. Empty means no binding. | none |
