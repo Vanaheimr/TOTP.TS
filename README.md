@@ -10,8 +10,9 @@ https://www.npmjs.com/package/@open-charging-cloud/totp
 
 It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure alternative for legacy HTTP BASIC Authentication mechanisms using `Authorization: TOTP login="<b64>", totp="<b64>"`.
 
-> **The token format is frozen and independently specified.** The C#
-> `TOTPGenerator` in [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod),
+> **The token format is frozen and independently specified.**
+> [TOTP.NET](https://github.com/Vanaheimr/TOTP.NET) /
+> [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod) (C#/.NET),
 > [TOTP.rs](https://github.com/Vanaheimr/TOTP.RS) (Rust) and
 > [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) (Python) derive
 > byte-identical tokens. The written specification and its normative
@@ -84,8 +85,11 @@ Parameters:
 | `totpLength` | Generated token length. | `12` |
 | `alphabet` | Alphabet used for token characters: at least 4, no duplicates, no whitespace, nothing outside the Basic Multilingual Plane (no emoji). | Digits, lowercase letters, and uppercase letters |
 | `timestamp` | Unix timestamp in milliseconds or `Date`. | `Date.now()` |
-| `hashAlgorithm` | HMAC hash algorithm. Must be `sha256`, `sha384`, or `sha512`. | `sha256` |
+| `hashAlgorithm` | HMAC hash algorithm. Must be `sha256`, `sha384`, `sha512`, `sha3-256`, `sha3-384`, or `sha3-512`. | `sha256` |
 | `tlsExporterMaterial` | TLS exporter material (`Uint8Array`) binding the tokens to one TLS session, see below. Empty means no binding. | none |
+
+The canonical defaults are also exported as `DEFAULT_VALIDITY_TIME`,
+`DEFAULT_TOTP_LENGTH`, `DEFAULT_ALPHABET` and `DEFAULT_HASH_ALGORITHM`.
 
 Returns:
 
@@ -95,6 +99,7 @@ Returns:
   current:        string;
   next:           string;
   remainingTime:  number;
+  endTime:        number; // Unix time in seconds at which `next` becomes `current`
 }
 ```
 
@@ -208,9 +213,38 @@ function verify(req, configs) {
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing beyond `generateTOTPs()` and `verifyTOTP()`, and the standalone
-`TOTP` request header (`TOTP: <0|1> <token>`, section 6) is outside the scope
-of this library for now.
+needs nothing beyond `generateTOTPs()` and `verifyTOTP()`.
+
+### Standalone `TOTP` request header (section 6)
+
+For deployments where the login is already established (e.g. mTLS or OCPI):
+
+```js
+import { formatTOTPHeader, parseTOTPHeader } from "@open-charging-cloud/totp";
+
+formatTOTPHeader({ type: 0, value: "CN63y502maVh" }); // "0 CN63y502maVh"
+parseTOTPHeader("1 gAzxPfYtmRgd");                    // { type: 1, value: "gAzxPfYtmRgd" }
+```
+
+### Configuration JSON (Appendix B) & URL templates
+
+```js
+import {
+  formatTOTPConfig,
+  parseTOTPConfig,
+  generateURL,
+  processURLTemplate
+} from "@open-charging-cloud/totp";
+
+const config = parseTOTPConfig('{"sharedSecret":"secure!Charging!","hashAlgorithm":"sha3-256"}');
+formatTOTPConfig(config);
+
+const { current: qrUrl } = generateURL(
+  "https://qr.example.com/{chargingstationid}/{evse}/{TOTP}",
+  { sharedSecret: config.sharedSecret, hashAlgorithm: config.hashAlgorithm },
+  { chargingStationId: "CS1000", evseId: "1" }
+);
+```
 
 ## Security notes
 
@@ -268,9 +302,9 @@ Entropy stops growing at `hashLength` characters:
 
 | `hashAlgorithm` | Hash bytes | Longest useful token | Min-entropy at that length (default alphabet) |
 | --- | --- | --- | --- |
-| `sha256` | 32 | 32 characters | ≈ 181.7 bits |
-| `sha384` | 48 | 48 characters | ≈ 272.5 bits |
-| `sha512` | 64 | 64 characters | ≈ 363.4 bits |
+| `sha256` / `sha3-256` | 32 | 32 characters | ≈ 181.7 bits |
+| `sha384` / `sha3-384` | 48 | 48 characters | ≈ 272.5 bits |
+| `sha512` / `sha3-512` | 64 | 64 characters | ≈ 363.4 bits |
 
 `totpLength` still accepts up to 255 — the bound is part of the shared format
 contract, and the C# implementation cycles identically — but characters

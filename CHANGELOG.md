@@ -30,10 +30,24 @@ entry below ever will.
   `parseTOTPAuthorization()` rejects the header, section 5.1 of the HTTP
   authentication specification. A U+FEFF around the login used to be trimmed.
 - **`Authorization: TOTP` rejects Base64 with non-zero unused trailing bits**
-  (RFC 4648 section 3.5), matching Hermod, TOTP.rs and TOTP.py.
+  (RFC 4648 section 3.5), matching TOTP.NET/Hermod, TOTP.rs and TOTP.py.
+- **Strict RFC 9110 `Authorization: TOTP` auth-param parsing**: trailing commas,
+  empty list elements, non-`tchar` parameter names/unquoted values, unquoted
+  padded Base64 and non-OWS outer whitespace are rejected (HTTP auth spec v1.0).
 
 ### Added
 
+- **SHA-3 hash algorithms**: `sha3-256`, `sha3-384` and `sha3-512` via
+  `@noble/hashes/sha3.js` (no new dependency).
+- **`endTime` in `TOTPResult`** (Unix seconds at which `next` becomes `current`)
+  and exported default constants (`DEFAULT_VALIDITY_TIME`, `DEFAULT_TOTP_LENGTH`,
+  `DEFAULT_ALPHABET`, `DEFAULT_HASH_ALGORITHM`).
+- **Standalone `TOTP` request header (section 6)**: `formatTOTPHeader()` and
+  `parseTOTPHeader()` (`TOTPHeaderType`, `TOTPHTTPHeader`).
+- **Appendix B configuration JSON**: `parseTOTPConfig()` (including legacy
+  `totpLength` with conflict detection) and `formatTOTPConfig()`.
+- **OCPP / dynamic QR URL templates**: `processURLTemplate()` and
+  `generateURL()`.
 - **`verifyTOTP(totp, options)`**: whether a token is the one of the previous,
   the current or the next time slot, compared in constant time. It takes the
   options of `generateTOTPs()`, and `tlsChannelBinding: true` for a login that
@@ -41,6 +55,9 @@ entry below ever will.
   Until now every server had to write this comparison itself.
 
 ### Fixed
+
+- `TLSExporter` now accepts Node's `tls.TLSSocket` cleanly under `@types/node`
+  26 (verified by a real Node TLS v1.3 handshake test in `test/tls.test.ts`).
 
 - An alphabet with characters outside the Basic Multilingual Plane, emoji for
   example, is rejected with a message that says so. It used to be rejected
