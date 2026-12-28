@@ -30,7 +30,10 @@ export interface TOTPConfig {
     hashAlgorithm?:      TOTPHashAlgorithm;
 }
 
-const VALID_ALGORITHMS: ReadonlySet<string> = new Set(["sha256", "sha384", "sha512"]);
+const VALID_ALGORITHMS: ReadonlySet<string> = new Set([
+    "sha256", "sha384", "sha512",
+    "sha3-256", "sha3-384", "sha3-512"
+]);
 
 /**
  * Parses a TOTP configuration from a JSON string or plain object following
@@ -92,7 +95,7 @@ export function parseTOTPConfig(input: string | Record<string, unknown>): TOTPCo
 
     if (obj.hashAlgorithm !== undefined && obj.hashAlgorithm !== null) {
         if (typeof obj.hashAlgorithm !== "string" || !VALID_ALGORITHMS.has(obj.hashAlgorithm))
-            throw new Error("The hash algorithm must be one of: sha256, sha384, sha512!");
+            throw new Error("The hash algorithm must be one of: sha256, sha384, sha512, sha3-256, sha3-384, sha3-512!");
         config.hashAlgorithm = obj.hashAlgorithm as TOTPHashAlgorithm;
     }
 

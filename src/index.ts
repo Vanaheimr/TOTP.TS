@@ -15,8 +15,9 @@
  * limitations under the License.
  */
 
-import { hmac }                   from "@noble/hashes/hmac.js";
-import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
+import { hmac }                         from "@noble/hashes/hmac.js";
+import { sha256, sha384, sha512 }       from "@noble/hashes/sha2.js";
+import { sha3_256, sha3_384, sha3_512 } from "@noble/hashes/sha3.js";
 
 import { containsWhitespace, trimWhitespace } from "./whitespace.js";
 
@@ -33,9 +34,12 @@ export { generateURL, processURLTemplate, type TOTPURLResult, type TOTPURLTempla
 // asynchronously, which would turn generateTOTPs() into a promise for every
 // caller that ever existed.
 const hashFunctions: Record<TOTPHashAlgorithm, Parameters<typeof hmac.create>[0]> = {
-    "sha256": sha256,
-    "sha384": sha384,
-    "sha512": sha512
+    "sha256":   sha256,
+    "sha384":   sha384,
+    "sha512":   sha512,
+    "sha3-256": sha3_256,
+    "sha3-384": sha3_384,
+    "sha3-512": sha3_512
 };
 
 const utf8 = new TextEncoder();
@@ -55,7 +59,7 @@ export const TLS_EXPORTER_LABEL  = "EXPORTER-Time-Based-One-Time-Password-v1";
 /** The RECOMMENDED length of the TLS exporter material, in bytes. */
 export const TLS_EXPORTER_LENGTH = 32;
 
-export type TOTPHashAlgorithm = "sha256" | "sha384" | "sha512";
+export type TOTPHashAlgorithm = "sha256" | "sha384" | "sha512" | "sha3-256" | "sha3-384" | "sha3-512";
 
 export interface GenerateTOTPOptions {
     sharedSecret:          string;
@@ -221,8 +225,8 @@ export function generateTOTPs(sharedSecretOrOptions:  string | GenerateTOTPOptio
     if (!Number.isFinite(normalizedTimestamp) || normalizedTimestamp < 0)
         throw new Error("The timestamp must be a non-negative Unix timestamp in milliseconds!");
 
-    if (!["sha256", "sha384", "sha512"].includes(normalizedHashAlgorithm))
-        throw new Error("The hash algorithm must be one of: sha256, sha384, sha512!");
+    if (!["sha256", "sha384", "sha512", "sha3-256", "sha3-384", "sha3-512"].includes(normalizedHashAlgorithm))
+        throw new Error("The hash algorithm must be one of: sha256, sha384, sha512, sha3-256, sha3-384, sha3-512!");
 
     if (!normalizedAlphabet)
         throw new Error("The given alphabet must not be null or empty!");
