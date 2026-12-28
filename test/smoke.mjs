@@ -27,14 +27,14 @@ const checks = [
     {
         name:      "unbound token",
         actual:    generateTOTPs("secure!Charging!", 30, 12, null, 1718611200000),
-        expected:  { previous: "QT1cCdKsIb9e", current: "akF3c7qY2uiu", next: "1U70OgaBA48M", remainingTime: 30 }
+        expected:  { previous: "QT1cCdKsIb9e", current: "akF3c7qY2uiu", next: "1U70OgaBA48M", remainingTime: 30, endTime: 1718611230 }
     },
     {
         name:      "TLS-bound token",
         actual:    generateTOTPs({ sharedSecret:         "secure!Charging!",
                                    timestamp:             1716423785000,
                                    tlsExporterMaterial:   Uint8Array.from({ length: 32 }, (_, i) => i) }),
-        expected:  { previous: "a603aFLdBS79", current: "gAzxPfYtmRgd", next: "cwveP1RTF3PN", remainingTime: 25 }
+        expected:  { previous: "a603aFLdBS79", current: "gAzxPfYtmRgd", next: "cwveP1RTF3PN", remainingTime: 25, endTime: 1716423810 }
     },
     {
         name:      "Authorization: TOTP header",

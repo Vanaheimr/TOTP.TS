@@ -17,7 +17,7 @@ the derivation in line with that RFC.
 - **The specification decides, not this code.** It lives in
   [Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords):
   `totp-token-format.md` (final) and `totp-http-authentication.md` (final). C#
-  (`TOTPGenerator` in Vanaheimr Hermod), Rust
+  ([TOTP.NET](https://github.com/Vanaheimr/TOTP.NET) / Vanaheimr Hermod), Rust
   ([TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)) and Python
   ([TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)) implement the same.
   What is accepted or rejected here must be so there: change the specification

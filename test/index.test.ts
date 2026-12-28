@@ -26,7 +26,8 @@ describe("Token format properties", () => {
       previous:       "SzcwtcR5qcY7",
       current:        "u5CoKdo5HUS1",
       next:           "tVGiyLys7Y1V",
-      remainingTime:   30
+      remainingTime:   30,
+      endTime:         30
     });
   });
 

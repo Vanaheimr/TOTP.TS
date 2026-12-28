@@ -21,6 +21,9 @@ import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
 import { containsWhitespace, trimWhitespace } from "./whitespace.js";
 
 export { formatTOTPAuthorization, parseTOTPAuthorization, type TOTPCredentials } from "./httpAuthentication.js";
+export { formatTOTPHeader, parseTOTPHeader, type TOTPHeaderType, type TOTPHTTPHeader } from "./httpHeader.js";
+export { formatTOTPConfig, parseTOTPConfig, type TOTPConfig } from "./config.js";
+export { generateURL, processURLTemplate, type TOTPURLResult, type TOTPURLTemplateParams } from "./urlTemplate.js";
 
 // The hash functions by the name the API takes. @noble/hashes rather than
 // Node's crypto: this library has to run wherever a one-time password is
@@ -37,10 +40,14 @@ const hashFunctions: Record<TOTPHashAlgorithm, Parameters<typeof hmac.create>[0]
 
 const utf8 = new TextEncoder();
 
-const DEFAULT_VALIDITY_TIME  = 30;
-const DEFAULT_TOTP_LENGTH    = 12;
-const DEFAULT_ALPHABET       = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const DEFAULT_HASH_ALGORITHM = "sha256";
+/** The default validity time of a token, in seconds. */
+export const DEFAULT_VALIDITY_TIME:  number            = 30;
+/** The default length of a token, in characters. */
+export const DEFAULT_TOTP_LENGTH:    number            = 12;
+/** The default alphabet: Base62 (digits, lowercase, uppercase). */
+export const DEFAULT_ALPHABET:       string            = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** The default HMAC hash algorithm. */
+export const DEFAULT_HASH_ALGORITHM: TOTPHashAlgorithm = "sha256";
 
 /** The TLS exporter label for TOTP channel binding (RFC 8446 section 7.5). */
 export const TLS_EXPORTER_LABEL  = "EXPORTER-Time-Based-One-Time-Password-v1";
@@ -71,11 +78,13 @@ export interface VerifyTOTPOptions extends GenerateTOTPOptions {
 /**
  * The part of a TLS socket that channel binding needs - structurally typed,
  * so that this library stays free of "node:tls". Node's TLSSocket provides
- * both methods.
+ * both methods (`@types/node` types the optional third `context` argument as
+ * required `Buffer`, so `context: never` accepts both Node's `TLSSocket` and
+ * 2-argument implementations).
  */
 export interface TLSExporter {
     getProtocol():           string | null;
-    exportKeyingMaterial(length: number, label: string): Uint8Array;
+    exportKeyingMaterial(length: number, label: string, context: never): Uint8Array;
 }
 
 export interface TOTPResult {
@@ -83,6 +92,8 @@ export interface TOTPResult {
     current:        string;
     next:           string;
     remainingTime:  number;
+    /** The Unix time, in seconds, at which `next` becomes the current token. */
+    endTime:        number;
 }
 
 function calcTOTPSlot(slotBytes:            Uint8Array,
@@ -249,7 +260,8 @@ export function generateTOTPs(sharedSecretOrOptions:  string | GenerateTOTPOptio
         previous:  calcTOTPSlot(previousSlotBytes, normalizedTOTPLength, normalizedAlphabet, sharedSecret, normalizedHashAlgorithm, normalizedTLSMaterial),
         current:   calcTOTPSlot(currentSlotBytes,  normalizedTOTPLength, normalizedAlphabet, sharedSecret, normalizedHashAlgorithm, normalizedTLSMaterial),
         next:      calcTOTPSlot(nextSlotBytes,     normalizedTOTPLength, normalizedAlphabet, sharedSecret, normalizedHashAlgorithm, normalizedTLSMaterial),
-        remainingTime
+        remainingTime,
+        endTime:   currentUnixTime + remainingTime
     };
 
 }
@@ -330,6 +342,9 @@ export function tlsExporterMaterialOf(socket:  TLSExporter,
 
     // Omitting the context is the empty context under TLS v1.3 (RFC 8446
     // section 7.5), which is what the specification asks for.
-    return socket.exportKeyingMaterial(length, TLS_EXPORTER_LABEL);
+    return (socket.exportKeyingMaterial as (length: number, label: string) => Uint8Array)(
+        length,
+        TLS_EXPORTER_LABEL
+    );
 
 }

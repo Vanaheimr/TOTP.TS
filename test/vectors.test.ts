@@ -33,10 +33,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { formatTOTPAuthorization,
+         formatTOTPHeader,
          generateTOTPs,
          parseTOTPAuthorization,
+         parseTOTPHeader,
          type TOTPCredentials,
          type TOTPHashAlgorithm,
+         type TOTPHTTPHeader,
          type TOTPResult } from "../src/index.js";
 
 
@@ -45,7 +48,8 @@ const IMPLEMENTATION_NAME = "totp.ts";
 /** The optional capabilities this implementation provides ("requires" lists). */
 const CAPABILITIES: ReadonlySet<string> = new Set([
     "tlsChannelBinding",
-    "httpAuthentication"
+    "httpAuthentication",
+    "httpTotpHeader"
 ]);
 
 /** Every capability name that exists in the vector format at all: a vector
@@ -53,7 +57,8 @@ const CAPABILITIES: ReadonlySet<string> = new Set([
  *  never skip silently. */
 const KNOWN_CAPABILITIES: ReadonlySet<string> = new Set([
     "tlsChannelBinding",
-    "httpAuthentication"
+    "httpAuthentication",
+    "httpTotpHeader"
 ]);
 
 
@@ -111,9 +116,38 @@ interface VectorFile<T> {
     vectors:    T[];
 }
 
+interface HttpAuthInvalidInput {
+    id:     string;
+    input:  TOTPCredentials;
+}
+
 interface HttpAuthVectorFile extends VectorFile<HttpAuthRoundTripVector> {
     parseVectors:    HttpAuthParseVector[];
     invalidHeaders:  HttpAuthInvalidHeader[];
+    invalidInputs?:  HttpAuthInvalidInput[];
+}
+
+interface HttpHeaderRoundTripVector {
+    id:        string;
+    input:     TOTPHTTPHeader;
+    expected:  { header: string };
+}
+
+interface HttpHeaderParseVector {
+    id:        string;
+    header:    string;
+    expected:  TOTPHTTPHeader;
+}
+
+interface HttpHeaderInvalidInput {
+    id:     string;
+    input:  TOTPHTTPHeader;
+}
+
+interface HttpHeaderVectorFile extends VectorFile<HttpHeaderRoundTripVector> {
+    parseVectors:    HttpHeaderParseVector[];
+    invalidHeaders:  HttpAuthInvalidHeader[];
+    invalidInputs:   HttpHeaderInvalidInput[];
 }
 
 function load(fileName: string): unknown {
@@ -122,13 +156,15 @@ function load(fileName: string): unknown {
     );
 }
 
-const generationVectors    = (load("totp-test-vectors.json")      as VectorFile<GenerationVector>).vectors;
-const invalidInputVectors  = (load("totp-invalid-inputs.json")    as VectorFile<InvalidInputVector>).vectors;
+const generationVectors      = (load("totp-test-vectors.json")       as VectorFile<GenerationVector>).vectors;
+const invalidInputVectors    = (load("totp-invalid-inputs.json")     as VectorFile<InvalidInputVector>).vectors;
 
 // The HTTP authentication vectors (totp-http-authentication.md of the
 // specification) are capability-gated as a whole file, not per vector.
-const httpAuthFile         =  load("totp-http-auth-vectors.json") as HttpAuthVectorFile;
-const httpAuthFileRequires = httpAuthFile.requires ?? [];
+const httpAuthFile           =  load("totp-http-auth-vectors.json")   as HttpAuthVectorFile;
+const httpAuthFileRequires   = httpAuthFile.requires ?? [];
+const httpHeaderFile         =  load("totp-http-header-vectors.json") as HttpHeaderVectorFile;
+const httpHeaderFileRequires = httpHeaderFile.requires ?? [];
 
 
 function bytesOfHex(hex: string | undefined): Uint8Array | null {
@@ -171,7 +207,8 @@ describe("Vector files", () => {
 
     it("require only capabilities this suite knows about", () => {
         const unknown = [ ...generationVectors.flatMap(vector => vector.requires ?? []),
-                          ...httpAuthFileRequires ]
+                          ...httpAuthFileRequires,
+                          ...httpHeaderFileRequires ]
             .filter(capability => !KNOWN_CAPABILITIES.has(capability));
         expect(unknown).toEqual([]);
     });
@@ -195,16 +232,11 @@ describe("Generation vectors", () => {
                 previous:       vector.expected.previous,
                 current:        vector.expected.current,
                 next:           vector.expected.next,
-                remainingTime:  vector.expected.remainingTimeSeconds
+                remainingTime:  vector.expected.remainingTimeSeconds,
+                endTime:        vector.expected.endTimeUnixSeconds
             };
             expect(positional(vector.input)).toEqual(expected);
             expect(viaOptions(vector.input)).toEqual(expected);
-
-            // The window ends at a fixed instant, (S + 1) * V (spec section
-            // 4.1). This library reports whole seconds from the floored
-            // timestamp, so floor + remaining must land exactly on it.
-            expect(Math.floor(vector.input.unixTimestampMillis / 1000) + expected.remainingTime)
-                .toBe(vector.expected.endTimeUnixSeconds);
         });
 
     }
@@ -235,6 +267,44 @@ describe.skipIf(httpAuthFileRequires.some(capability => !CAPABILITIES.has(capabi
     for (const vector of httpAuthFile.invalidHeaders)
         it(`reject: ${vector.id}`, () => {
             expect(() => parseTOTPAuthorization(vector.header)).toThrow();
+        });
+
+    for (const vector of httpAuthFile.invalidInputs ?? [])
+        it(`reject input: ${vector.id}`, () => {
+            expect(() => formatTOTPAuthorization(vector.input)).toThrow();
+        });
+
+});
+
+
+describe.skipIf(httpHeaderFileRequires.some(capability => !CAPABILITIES.has(capability)))("TOTP request header vectors", () => {
+
+    it("are loaded", () => {
+        expect(httpHeaderFile.vectors.length).       toBeGreaterThanOrEqual(4);
+        expect(httpHeaderFile.parseVectors.length).  toBeGreaterThanOrEqual(3);
+        expect(httpHeaderFile.invalidHeaders.length).toBeGreaterThanOrEqual(10);
+        expect(httpHeaderFile.invalidInputs.length). toBeGreaterThanOrEqual(4);
+    });
+
+    for (const vector of httpHeaderFile.vectors)
+        it(`round-trip: ${vector.id}`, () => {
+            expect(formatTOTPHeader(vector.input)).toBe(vector.expected.header);
+            expect(parseTOTPHeader(vector.expected.header)).toEqual(vector.input);
+        });
+
+    for (const vector of httpHeaderFile.parseVectors)
+        it(`parse: ${vector.id}`, () => {
+            expect(parseTOTPHeader(vector.header)).toEqual(vector.expected);
+        });
+
+    for (const vector of httpHeaderFile.invalidHeaders)
+        it(`reject: ${vector.id}`, () => {
+            expect(() => parseTOTPHeader(vector.header)).toThrow();
+        });
+
+    for (const vector of httpHeaderFile.invalidInputs)
+        it(`reject input: ${vector.id}`, () => {
+            expect(() => formatTOTPHeader(vector.input)).toThrow();
         });
 
 });
