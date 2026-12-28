@@ -101,6 +101,12 @@ function fromBase64(base64: string): Uint8Array | null {
 
     }
 
+    // What is left of the last character encodes nothing and has to be zero, so
+    // that a value has one encoding: RFC 4648 section 3.5 leaves the check to
+    // the decoder, the specification demands it.
+    if ((buffer & ((1 << bits) - 1)) !== 0)
+        return null;
+
     return bytes;
 
 }
