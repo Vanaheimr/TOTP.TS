@@ -158,8 +158,8 @@ there, the material — and with it channel binding — is out of reach.
 ### HTTP authentication: `Authorization: TOTP`
 
 The native replacement for HTTP Basic Authentication, section 5 of the
-[HTTP authentication specification](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/TimeBasedOneTimePasswords/totp-http-authentication.md)
-(a draft): login and token as RFC 9110 auth-params, each the Base64 of its
+[HTTP authentication specification](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/TimeBasedOneTimePasswords/totp-http-authentication.md):
+login and token as RFC 9110 auth-params, each the Base64 of its
 UTF-8 text — so a `:` in the login, Basic's classic ambiguity, is harmless.
 Whether the token is bound to the TLS session is **not** in the header: the
 login's configuration says so, on both sides, so a client cannot talk a

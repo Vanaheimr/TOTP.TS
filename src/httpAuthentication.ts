@@ -131,25 +131,37 @@ function isWhitespace(character: string | undefined): boolean {
     return character === " " || character === "\t";
 }
 
+// RFC 9110 section 5.6.2 token character (tchar).
+const TCHAR_PATTERN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]$/;
+
+function isTChar(character: string | undefined): boolean {
+    return character !== undefined && TCHAR_PATTERN.test(character);
+}
+
+function trimOWS(text: string): string {
+    return text.replace(/^[ \t]+|[ \t]+$/g, "");
+}
+
 // A comma-separated list of auth-params (RFC 9110 section 11.2): names are
-// case-insensitive, values are tokens or quoted strings with quoted-pair
-// unescaping. Duplicates are ambiguous and fail closed.
+// case-insensitive 1*tchar tokens, values are 1*tchar tokens or quoted strings
+// with quoted-pair unescaping. Duplicates, empty elements and trailing commas
+// fail closed.
 function parseAuthParams(text: string): Map<string, string> {
 
     const parameters = new Map<string, string>();
     let   i          = 0;
 
-    while (i < text.length) {
+    while (isWhitespace(text[i]))
+        i++;
 
-        while (isWhitespace(text[i]))
-            i++;
+    if (i >= text.length)
+        throw new Error("The TOTP authorization header contains an auth-param without a name!");
 
-        if (i >= text.length)
-            break;
+    for (;;) {
 
         const nameStart = i;
 
-        while (i < text.length && text[i] !== "=" && text[i] !== "," && !isWhitespace(text[i]))
+        while (isTChar(text[i]))
             i++;
 
         const name = text.slice(nameStart, i);
@@ -200,7 +212,7 @@ function parseAuthParams(text: string): Map<string, string> {
 
             const valueStart = i;
 
-            while (i < text.length && text[i] !== "," && !isWhitespace(text[i]))
+            while (isTChar(text[i]))
                 i++;
 
             value = text.slice(valueStart, i);
@@ -218,14 +230,19 @@ function parseAuthParams(text: string): Map<string, string> {
         while (isWhitespace(text[i]))
             i++;
 
-        if (i < text.length) {
+        if (i >= text.length)
+            break;
 
-            if (text[i] !== ",")
-                throw new Error("The auth-params of the TOTP authorization header must be separated by commas!");
+        if (text[i] !== ",")
+            throw new Error("The auth-params of the TOTP authorization header must be separated by commas!");
 
+        i++;
+
+        while (isWhitespace(text[i]))
             i++;
 
-        }
+        if (i >= text.length)
+            throw new Error("The TOTP authorization header contains an auth-param without a name!");
 
     }
 
@@ -277,7 +294,7 @@ export function parseTOTPAuthorization(header: string): TOTPCredentials {
     if (typeof header !== "string")
         throw new Error("The given header is not a TOTP authorization header!");
 
-    const text      = trimWhitespace(header);
+    const text      = trimOWS(header);
     const schemeEnd = text.search(/[ \t]/);
 
     if (schemeEnd < 0 || text.slice(0, schemeEnd).toLowerCase() !== "totp")
