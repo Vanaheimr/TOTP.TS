@@ -1,7 +1,7 @@
 // The example token values and rejection cases that used to be duplicated
 // here live in the canonical conformance vectors now (test/vectors/, run by
 // vectors.test.ts and shared with the C# TOTPGenerator in Vanaheimr Hermod
-// via https://github.com/OpenChargingCloud/TOTPConformanceTests). This file
+// via https://github.com/Vanaheimr/TOTPConformanceTests). This file
 // keeps the structural properties of the frozen token format that hold for
 // ALL inputs, beyond the pinned example values.
 

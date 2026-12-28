@@ -18,13 +18,13 @@ the derivation in line with that RFC.
   [Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords):
   `totp-token-format.md` (final) and `totp-http-authentication.md` (final). C#
   (`TOTPGenerator` in Vanaheimr Hermod), Rust
-  ([TOTP.RS](https://github.com/OpenChargingCloud/TOTP.RS)) and Python
-  ([TOTP.PY](https://github.com/OpenChargingCloud/TOTP.PY)) implement the same.
+  ([TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)) and Python
+  ([TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)) implement the same.
   What is accepted or rejected here must be so there: change the specification
   and its vectors first, then all four.
 - **Never edit `test/vectors/*.json`.** They are generated in Whitepapers and
   copied here byte for byte, via
-  [TOTPConformanceTests](https://github.com/OpenChargingCloud/TOTPConformanceTests),
+  [TOTPConformanceTests](https://github.com/Vanaheimr/TOTPConformanceTests),
   which fails when this copy drifts. Its `AGENTS.md` has the commands.
 - **Nothing that only Node has**: no `node:` import, no `Buffer`, no `process`
   under `src/`. The library runs in browsers and bundles too, and
