@@ -29,6 +29,8 @@ entry below ever will.
   U+0085 in it `formatTOTPAuthorization()` refuses to send it and
   `parseTOTPAuthorization()` rejects the header, section 5.1 of the HTTP
   authentication specification. A U+FEFF around the login used to be trimmed.
+- **`Authorization: TOTP` rejects Base64 with non-zero unused trailing bits**
+  (RFC 4648 section 3.5), matching Hermod, TOTP.rs and TOTP.py.
 
 ### Added
 
@@ -43,6 +45,12 @@ entry below ever will.
 - An alphabet with characters outside the Basic Multilingual Plane, emoji for
   example, is rejected with a message that says so. It used to be rejected
   for "duplicate characters" it did not have.
+- `verifyTOTP()` now validates `options` before rejecting a channel-bound login
+  without `tlsExporterMaterial`, matching `TOTP.rs` and `TOTP.py` instead of
+  hiding invalid configurations behind `false`.
+- `formatTOTPAuthorization()` and `parseTOTPAuthorization()` guard `null` and
+  `undefined` inputs from untyped JavaScript callers with their documented
+  error messages instead of throwing a `TypeError`.
 
 
 ## [0.5.0] - 2026-11-20

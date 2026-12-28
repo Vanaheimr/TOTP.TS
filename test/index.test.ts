@@ -163,6 +163,7 @@ describe("Verification", () => {
   it("throws on an invalid configuration, whatever the token", () => {
     expect(() => verifyTOTP("CN63y502maVh", { ...config, sharedSecret: "short" })).toThrow("at least 16 characters");
     expect(() => verifyTOTP("CN63y502maVh", { ...config, totpLength: 3 })).toThrow("between 4 and 255 characters");
+    expect(() => verifyTOTP("CN63y502maVh", { ...config, sharedSecret: "short", tlsChannelBinding: true })).toThrow("at least 16 characters");
   });
 
 });

@@ -292,10 +292,8 @@ function differenceOf(expected: string, presented: string): number {
 export function verifyTOTP(totp:     string,
                            options:  VerifyTOTPOptions): boolean {
 
-    if ((options.tlsChannelBinding ?? false) && (options.tlsExporterMaterial?.length ?? 0) === 0)
-        return false;
-
-    const totps = generateTOTPs(options);
+    const totps      = generateTOTPs(options);
+    const cannotBind = (options.tlsChannelBinding ?? false) && (options.tlsExporterMaterial?.length ?? 0) === 0;
 
     // A JavaScript caller may pass on a header that was not there.
     if (typeof totp !== "string")
@@ -306,7 +304,7 @@ export function verifyTOTP(totp:     string,
     const current  = differenceOf(totps.current,  totp);
     const next     = differenceOf(totps.next,     totp);
 
-    return previous === 0 || current === 0 || next === 0;
+    return !cannotBind && (previous === 0 || current === 0 || next === 0);
 
 }
 

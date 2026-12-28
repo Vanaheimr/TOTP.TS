@@ -20,7 +20,8 @@
 
 import { formatTOTPAuthorization,
          generateTOTPs,
-         parseTOTPAuthorization } from "@open-charging-cloud/totp";
+         parseTOTPAuthorization,
+         verifyTOTP } from "@open-charging-cloud/totp";
 
 const checks = [
     {
@@ -44,6 +45,14 @@ const checks = [
         name:      "parsed Authorization: TOTP header",
         actual:    parseTOTPAuthorization("TOTP login=\"Y2hhcmdpbmdzdGF0aW9uLTAwMDE=\", totp=\"Z0F6eFBmWXRtUmdk\""),
         expected:  { login: "chargingstation-0001", totp: "gAzxPfYtmRgd" }
+    },
+    {
+        name:      "verifyTOTP",
+        actual:    {
+            accepted: verifyTOTP("CN63y502maVh", { sharedSecret: "secure!Charging!", timestamp: 1716423785000 }),
+            rejected: verifyTOTP("CN63y502maVX", { sharedSecret: "secure!Charging!", timestamp: 1716423785000 })
+        },
+        expected:  { accepted: true, rejected: false }
     }
 ];
 

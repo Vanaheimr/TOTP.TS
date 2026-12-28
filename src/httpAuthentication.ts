@@ -243,7 +243,12 @@ function parseAuthParams(text: string): Map<string, string> {
  */
 export function formatTOTPAuthorization(credentials: { login: string; totp: string }): string {
 
-    const login = trimWhitespace(credentials.login);
+    // The type says string; a JavaScript caller may pass null or undefined.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const rawLogin = typeof credentials?.login === "string" ? credentials.login : "";
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const rawTOTP  = typeof credentials?.totp  === "string" ? credentials.totp  : "";
+    const login    = trimWhitespace(rawLogin);
 
     if (login.length === 0)
         throw new Error("The given login must not be null or empty!");
@@ -251,10 +256,10 @@ export function formatTOTPAuthorization(credentials: { login: string; totp: stri
     if (containsAmbiguousWhitespace(login))
         throw new Error("The login must not contain U+0085 or U+FEFF!");
 
-    if (credentials.totp.length === 0)
+    if (rawTOTP.length === 0)
         throw new Error("The given TOTP must not be null or empty!");
 
-    return `TOTP login="${toBase64(utf8Encoder.encode(login))}", totp="${toBase64(utf8Encoder.encode(credentials.totp))}"`;
+    return `TOTP login="${toBase64(utf8Encoder.encode(login))}", totp="${toBase64(utf8Encoder.encode(rawTOTP))}"`;
 
 }
 
@@ -268,6 +273,9 @@ export function formatTOTPAuthorization(credentials: { login: string; totp: stri
  * invalid Base64 or UTF-8, and duplicate parameters.
  */
 export function parseTOTPAuthorization(header: string): TOTPCredentials {
+
+    if (typeof header !== "string")
+        throw new Error("The given header is not a TOTP authorization header!");
 
     const text      = trimWhitespace(header);
     const schemeEnd = text.search(/[ \t]/);

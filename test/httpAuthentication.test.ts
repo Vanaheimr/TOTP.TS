@@ -27,6 +27,8 @@ describe("formatTOTPAuthorization", () => {
   it("refuses an empty login or token", () => {
     expect(() => formatTOTPAuthorization({ login: "   ",       totp: "CN63y502maVh" })).toThrow("The given login must not be null or empty!");
     expect(() => formatTOTPAuthorization({ login: "station-1", totp: ""             })).toThrow("The given TOTP must not be null or empty!");
+    expect(() => formatTOTPAuthorization({ login: null as unknown as string, totp: "CN63y502maVh" })).toThrow("The given login must not be null or empty!");
+    expect(() => formatTOTPAuthorization({ login: "station-1", totp: null as unknown as string    })).toThrow("The given TOTP must not be null or empty!");
   });
 
   it("refuses a login with a character that only some languages trim, wherever it stands", () => {
@@ -79,6 +81,11 @@ describe("parseTOTPAuthorization", () => {
 
   it("rejects an empty token", () => {
     expect(() => parseTOTPAuthorization("TOTP login=\"c3RhdGlvbi0x\", totp=\"\"")).toThrow("totp");
+  });
+
+  it("rejects non-string headers from untyped callers", () => {
+    for (const header of [null, undefined, 42])
+      expect(() => parseTOTPAuthorization(header as unknown as string)).toThrow("not a TOTP authorization header");
   });
 
   it("unescapes quoted-pairs inside quoted strings", () => {

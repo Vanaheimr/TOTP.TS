@@ -208,8 +208,9 @@ function verify(req, configs) {
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing beyond `generateTOTPs()` and `verifyTOTP()`, and the `TOTP`
-request header (section 6) is a bare token, so neither has a function here.
+needs nothing beyond `generateTOTPs()` and `verifyTOTP()`, and the standalone
+`TOTP` request header (`TOTP: <0|1> <token>`, section 6) is outside the scope
+of this library for now.
 
 ## Security notes
 
