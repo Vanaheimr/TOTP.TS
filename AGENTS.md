@@ -50,7 +50,7 @@ the derivation in line with that RFC.
 | `test/vectors.test.ts` | the vendored vectors, through both call styles |
 | `test/index.test.ts`, `test/httpAuthentication.test.ts` | what no vector can say |
 | `test/portability.test.ts` | reads `dist/`: no Node-only code in the build |
-| `test/smoke.mjs` | the packed package on Node 20.19, where vitest cannot run |
+| `test/smoke.mjs` | the packed package on Node 24.11.0 |
 
 ## Build and test
 
@@ -63,9 +63,7 @@ npm run verify
 Use `npm test` rather than `vitest run` alone: the portability test reads
 `dist/`, which only the build refreshes.
 
-The tests need Node 22.12 or later, the package itself runs from 20.19 on
-(`engines`). CI runs the tests on Ubuntu and Windows, and `test/smoke.mjs` on
-exactly 20.19.0.
+Node >=24.11.0. CI tests Node 24 and 26 and installs the tarball on 24.11.0.
 
 ## Changes
 

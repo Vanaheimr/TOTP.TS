@@ -1,5 +1,7 @@
 # Time-based One-Time Passwords (TOTPs) for TypeScript
 
+Requires Node.js >=24.11.0 for Node consumers and development.
+
 [![CI](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/nightly.yml)
 [![npm](https://img.shields.io/npm/v/%40open-charging-cloud%2Ftotp)](https://www.npmjs.com/package/@open-charging-cloud/totp)
@@ -13,8 +15,9 @@ It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure altern
 > **The token format is frozen and independently specified.**
 > [TOTP.NET](https://github.com/Vanaheimr/TOTP.NET) /
 > [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod) (C#/.NET),
-> [TOTP.rs](https://github.com/Vanaheimr/TOTP.RS) (Rust) and
-> [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) (Python) derive
+> [TOTP.rs](https://github.com/Vanaheimr/TOTP.RS) (Rust),
+> [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) (Python) and
+> [TOTP.go](https://github.com/Vanaheimr/TOTP.GO) (Go) derive
 > byte-identical tokens. The written specification and its normative
 > test-vector annex live in
 > [OpenChargingTechnology/Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords),
@@ -249,11 +252,13 @@ const { current: qrUrl } = generateURL(
 ## Security notes
 
 The token format is shared with the C# `TOTPGenerator` in
+[TOTP.NET](https://github.com/Vanaheimr/TOTP.NET) /
 [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod),
-[TOTP.rs](https://github.com/Vanaheimr/TOTP.RS) and
-[TOTP.py](https://github.com/Vanaheimr/TOTP.PY), which produce
+[TOTP.rs](https://github.com/Vanaheimr/TOTP.RS),
+[TOTP.py](https://github.com/Vanaheimr/TOTP.PY) and
+[TOTP.go](https://github.com/Vanaheimr/TOTP.GO), which produce
 byte-identical tokens for the same secret, time slot and alphabet — for all
-three hash algorithms, defaulting to HMAC-SHA256. The format is
+six hash algorithms, defaulting to HMAC-SHA256. The format is
 therefore frozen: neither of the two quirks below can be "fixed" here
 without breaking every deployed verifier. So they are documented instead —
 with numbers, because the numbers are the interesting part.

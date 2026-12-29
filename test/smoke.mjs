@@ -1,9 +1,7 @@
 /*
  * Smoke test for the PUBLISHED package — run by the engines-floor job in
  * .github/workflows/ci.yml on the oldest Node this package claims to support
- * ("engines": { "node": ">=20.19.0" }). vitest 5 cannot run there (its own
- * floor is 22.12.0), so this file is what keeps that claim tested: plain
- * Node, no test runner, nothing but the package and its runtime dependency.
+ * (Node 24.11.0), with only the installed runtime dependency.
  *
  * It imports the package by its name, not by a path into dist/: in the CI
  * job the packed tarball is installed into an empty project, so what runs is

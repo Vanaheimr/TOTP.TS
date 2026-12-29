@@ -14,8 +14,11 @@ entry below ever will.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Changed (breaking)
 
+- **Node.js 24.11.0 is the new minimum** (`engines.node >= 24.11.0`).
 - **A shared secret or an alphabet with a U+FEFF (byte order mark) or a
   U+0085 (next line) in it is rejected**, wherever the character stands. The
   first is whitespace to JavaScript and an ordinary character to C#, the
@@ -58,7 +61,6 @@ entry below ever will.
 
 - `TLSExporter` now accepts Node's `tls.TLSSocket` cleanly under `@types/node`
   26 (verified by a real Node TLS v1.3 handshake test in `test/tls.test.ts`).
-
 - An alphabet with characters outside the Basic Multilingual Plane, emoji for
   example, is rejected with a message that says so. It used to be rejected
   for "duplicate characters" it did not have.
