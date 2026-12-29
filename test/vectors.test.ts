@@ -33,14 +33,18 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { formatTOTPAuthorization,
+         formatTOTPConfig,
          formatTOTPHeader,
          generateTOTPs,
          parseTOTPAuthorization,
+         parseTOTPConfig,
          parseTOTPHeader,
+         processURLTemplate,
          type TOTPCredentials,
          type TOTPHashAlgorithm,
          type TOTPHTTPHeader,
-         type TOTPResult } from "../src/index.js";
+         type TOTPResult,
+         type TOTPURLTemplateParams } from "../src/index.js";
 
 
 const IMPLEMENTATION_NAME = "totp.ts";
@@ -329,6 +333,57 @@ describe("Invalid input vectors", () => {
             expect(() => viaOptions(vector.input)).toThrow(vector.expectedError);
         });
 
+    }
+
+});
+
+
+interface ConfigVector {
+    id:        string;
+    json:      string;
+    expected:  Record<string, unknown> | null;
+}
+
+interface UrlTemplateVector {
+    id:         string;
+    template:   string;
+    expected:   string;
+    params:     TOTPURLTemplateParams;
+    config:     Record<string, unknown>;
+    timestamp:  number;
+}
+
+const configVectors      = (load("totp-config-vectors.json")       as { vectors: ConfigVector[] }).vectors;
+const urlTemplateVectors = (load("totp-url-template-vectors.json") as { vectors: UrlTemplateVector[] }).vectors;
+const ocppV1Vectors      = (load("totp-ocpp-v1-vectors.json")      as { vectors: UrlTemplateVector[] }).vectors;
+
+describe("Configuration interchange vectors", () => {
+
+    for (const vector of configVectors) {
+        it(vector.id, () => {
+            if (vector.expected === null) {
+                expect(() => parseTOTPConfig(vector.json)).toThrow();
+            } else {
+                const parsed = parseTOTPConfig(vector.json);
+                expect(formatTOTPConfig(parsed)).toEqual(vector.expected);
+            }
+        });
+    }
+
+});
+
+describe("URL template and OCPP 2.1 C25 vectors", () => {
+
+    for (const vector of [...urlTemplateVectors, ...ocppV1Vectors]) {
+        it(vector.id, () => {
+            const cfg   = parseTOTPConfig(vector.config);
+            const token = generateTOTPs({
+                ...cfg,
+                totpLength: cfg.length,
+                timestamp:  vector.timestamp
+            }).current;
+            expect(processURLTemplate(vector.template, token, vector.params)).toBe(vector.expected);
+        });
     }
 
 });
