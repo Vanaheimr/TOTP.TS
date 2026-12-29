@@ -4,11 +4,11 @@ Requires Node.js >=24.11.0 for Node consumers and development.
 
 [![CI](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.TS/actions/workflows/nightly.yml)
-[![npm](https://img.shields.io/npm/v/%40open-charging-cloud%2Ftotp)](https://www.npmjs.com/package/@open-charging-cloud/totp)
+[![npm](https://img.shields.io/npm/v/%40vanaheimr%2Ftotp)](https://www.npmjs.com/package/@vanaheimr/totp)
 
 TOTP is a TypeScript library for creating Time-based One-Time Passwords (TOTPs).
 
-https://www.npmjs.com/package/@open-charging-cloud/totp
+https://www.npmjs.com/package/@vanaheimr/totp
 
 It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure alternative for legacy HTTP BASIC Authentication mechanisms using `Authorization: TOTP login="<b64>", totp="<b64>"`.
 
@@ -33,7 +33,7 @@ It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure altern
 ## Installation
 
 ```sh
-npm install @open-charging-cloud/totp
+npm install @vanaheimr/totp
 ```
 
 ## Where it runs
@@ -52,7 +52,7 @@ which would turn `generateTOTPs()` into a promise for every caller.
 ## Usage
 
 ```js
-import { generateTOTPs } from "@open-charging-cloud/totp";
+import { generateTOTPs } from "@vanaheimr/totp";
 
 const totps = generateTOTPs("secure!Charging!");
 
@@ -114,7 +114,7 @@ specification; it cannot be widened, a deployment that needs more tolerance
 takes a longer `validityTime`.
 
 ```js
-import { verifyTOTP } from "@open-charging-cloud/totp";
+import { verifyTOTP } from "@vanaheimr/totp";
 
 verifyTOTP("CN63y502maVh", { sharedSecret: "secure!Charging!", timestamp: 1716423785000 });
 // true
@@ -145,7 +145,7 @@ connection, the token is HMAC'ed once more with it, and a captured token is
 useless on any other connection.
 
 ```js
-import { generateTOTPs, tlsExporterMaterialOf } from "@open-charging-cloud/totp";
+import { generateTOTPs, tlsExporterMaterialOf } from "@vanaheimr/totp";
 
 // socket: a Node TLSSocket - on the client, or req.socket on an HTTPS server
 const totps = generateTOTPs({
@@ -175,7 +175,7 @@ binding down. A login configured for channel binding generates its token
 with `tlsExporterMaterial`, any other without — the header looks the same.
 
 ```js
-import { formatTOTPAuthorization, parseTOTPAuthorization } from "@open-charging-cloud/totp";
+import { formatTOTPAuthorization, parseTOTPAuthorization } from "@vanaheimr/totp";
 
 formatTOTPAuthorization({ login: "chargingstation-0001", totp: "CN63y502maVh" });
 // 'TOTP login="Y2hhcmdpbmdzdGF0aW9uLTAwMDE=", totp="Q042M3k1MDJtYVZo"'
@@ -223,7 +223,7 @@ needs nothing beyond `generateTOTPs()` and `verifyTOTP()`.
 For deployments where the login is already established (e.g. mTLS or OCPI):
 
 ```js
-import { formatTOTPHeader, parseTOTPHeader } from "@open-charging-cloud/totp";
+import { formatTOTPHeader, parseTOTPHeader } from "@vanaheimr/totp";
 
 formatTOTPHeader({ type: 0, value: "CN63y502maVh" }); // "0 CN63y502maVh"
 parseTOTPHeader("1 gAzxPfYtmRgd");                    // { type: 1, value: "gAzxPfYtmRgd" }
@@ -237,7 +237,7 @@ import {
   parseTOTPConfig,
   generateURL,
   processURLTemplate
-} from "@open-charging-cloud/totp";
+} from "@vanaheimr/totp";
 
 const config = parseTOTPConfig('{"sharedSecret":"secure!Charging!","hashAlgorithm":"sha3-256"}');
 formatTOTPConfig(config);

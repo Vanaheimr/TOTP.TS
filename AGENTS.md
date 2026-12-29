@@ -1,7 +1,7 @@
 # TOTP.ts
 
 The TypeScript implementation of the Open Charging Technology TOTP token
-format, published as `@open-charging-cloud/totp`: `generateTOTPs()`,
+format, published as `@vanaheimr/totp`: `generateTOTPs()`,
 `verifyTOTP()`, `tlsExporterMaterialOf()`, and the `Authorization: TOTP`
 header. The API is documented in `README.md`.
 

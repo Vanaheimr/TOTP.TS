@@ -18,6 +18,7 @@ entry below ever will.
 
 ### Changed (breaking)
 
+- **Package moved from `@open-charging-cloud/totp` to `@vanaheimr/totp`** on npm.
 - **Node.js 24.11.0 is the new minimum** (`engines.node >= 24.11.0`).
 - **A shared secret or an alphabet with a U+FEFF (byte order mark) or a
   U+0085 (next line) in it is rejected**, wherever the character stands. The

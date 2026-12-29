@@ -1,5 +1,5 @@
 {
-  "name": "@open-charging-cloud/totp",
+  "name": "@vanaheimr/totp",
   "version": "0.6.0",
   "description": "Time-based one-time password generator for Open Charging Cloud applications.",
   "repository": {
@@ -43,6 +43,7 @@
     "time-based-one-time-password",
     "browser",
     "isomorphic",
+    "vanaheimr",
     "open-charging-cloud"
   ],
   "author": "GraphDefined GmbH <achim.friedland@graphdefined.com>",

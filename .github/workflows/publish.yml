@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Verify and publish @open-charging-cloud/totp
+    name: Verify and publish @vanaheimr/totp
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -121,7 +121,7 @@ jobs:
           mkdir consumer
           cd consumer
           npm init -y > /dev/null
-          npm install --engine-strict --no-audit --no-fund ../open-charging-cloud-totp-*.tgz
+          npm install --engine-strict --no-audit --no-fund ../vanaheimr-totp-*.tgz
           npm ls --all
           cp "$GITHUB_WORKSPACE/test/smoke.mjs" .
           node smoke.mjs

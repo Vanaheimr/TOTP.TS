@@ -19,7 +19,7 @@
 import { formatTOTPAuthorization,
          generateTOTPs,
          parseTOTPAuthorization,
-         verifyTOTP } from "@open-charging-cloud/totp";
+         verifyTOTP } from "@vanaheimr/totp";
 
 const checks = [
     {
