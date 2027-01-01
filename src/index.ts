@@ -1,5 +1,5 @@
 ﻿/*
- * Copyright (c) 2024-2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+ * Copyright (c) 2024-2027 GraphDefined GmbH <achim.friedland@graphdefined.com>
  * This file is part of TOTP.TS <https://github.com/Vanaheimr/TOTP.TS>
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
